@@ -100,7 +100,7 @@ export default function Header() {
             <button
               ref={ambienceTriggerRef}
               onClick={() => setIsAmbienceOpen(!isAmbienceOpen)}
-              className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold font-manrope transition-all cursor-pointer ${
+              className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold font-manrope transition-all cursor-pointer ${
                 isPlaying && currentTrack.id !== 'off'
                   ? 'border-[#C5A880]/40 bg-[#C5A880]/5 text-accent-gold'
                   : 'border-border-custom hover:border-text-primary text-text-muted hover:text-text-primary'

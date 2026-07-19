@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAmbience, AMBIENCE_TRACKS } from '../../context/AmbienceContext';
-import { Play, Pause, Volume2, RotateCw, X, HelpCircle } from 'lucide-react';
+import { Play, Pause, Volume2, RotateCw, X } from 'lucide-react';
 
 interface AmbienceControlProps {
   isOpen: boolean;
@@ -24,6 +25,20 @@ export default function AmbienceControl({ isOpen, onClose, triggerRef }: Ambienc
 
   const panelRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef<number | null>(null);
+
+  const [mounted, setMounted] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Detect mobile viewport vs desktop viewport
+  useEffect(() => {
+    setMounted(true);
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 640);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Close on Escape key press
   useEffect(() => {
@@ -77,15 +92,19 @@ export default function AmbienceControl({ isOpen, onClose, triggerRef }: Ambienc
     touchStartY.current = null;
   };
 
-  if (!isOpen) return null;
+  if (!mounted) return null;
 
-  return (
+  const panelContent = (
     <>
       {/* Mobile Backdrop Overlay */}
-      <div 
-        className="sm:hidden fixed inset-0 bg-black/40 z-40 backdrop-blur-[1px] transition-opacity duration-300"
-        onClick={onClose}
-      />
+      {isMobile && (
+        <div 
+          className={`fixed inset-0 bg-black/40 z-40 backdrop-blur-[1px] transition-opacity duration-300 ${
+            isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
+          onClick={onClose}
+        />
+      )}
 
       {/* Control Panel Container */}
       <div
@@ -95,19 +114,26 @@ export default function AmbienceControl({ isOpen, onClose, triggerRef }: Ambienc
           
           /* Mobile Bottom Sheet */
           fixed inset-x-0 bottom-0 max-h-[85vh] bg-bg-card/95 border-t border-border-custom rounded-t-2xl shadow-2xl p-5
-          transform transition-transform duration-300 ease-out translate-y-0
-          sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:bottom-auto sm:mt-2 sm:w-80 sm:rounded-xl sm:border sm:translate-y-0 sm:shadow-lg
+          transition-all duration-300 ease-out
+          ${isOpen ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-full opacity-0 pointer-events-none'}
+          
+          /* Desktop Popover */
+          sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:bottom-auto sm:mt-2 sm:w-80 sm:rounded-xl sm:border sm:shadow-lg
+          sm:transform sm:transition-all sm:duration-200
+          sm:${isOpen ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto' : 'opacity-0 scale-95 -translate-y-2 pointer-events-none'}
         `}
       >
         {/* Mobile Swipe Handle Indicator */}
-        <div 
-          className="sm:hidden flex justify-center pb-3 cursor-grab active:cursor-grabbing"
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-        >
-          <div className="w-12 h-1 bg-border-custom rounded-full" />
-        </div>
+        {isMobile && (
+          <div 
+            className="flex justify-center pb-3 cursor-grab active:cursor-grabbing"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          >
+            <div className="w-12 h-1 bg-border-custom rounded-full" />
+          </div>
+        )}
 
         {/* Title Header */}
         <div className="flex items-center justify-between pb-3 border-b border-border-custom/60">
@@ -229,4 +255,10 @@ export default function AmbienceControl({ isOpen, onClose, triggerRef }: Ambienc
       </div>
     </>
   );
+
+  if (isMobile) {
+    return createPortal(panelContent, document.body);
+  }
+
+  return panelContent;
 }
